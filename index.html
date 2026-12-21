@@ -510,12 +510,12 @@ function calcular(){
   const mo=num("hTrabajo")*num("vHora"),post=num("hPost")*num("vHora"),ext=num("extras");
   const sub=fil+luz+des+mo+post+ext,fallos=sub*num("fallos")/100,costo=sub+fallos;
   const mult=$("modo").value==="mult",k=num("margen");
-  const base=cent(mult?fil*k+(costo-fil):costo*(1+k/100));
-  const gan=cent(base-costo),on=$("ivaOn").checked,iva=on?cent(base*0.15):0;
-  return{fil,luz,des,mo,post,ext,fallos,costo,base,gan,on,iva,total:cent(base+iva),h,mult,k};
+  const base0=cent(mult?fil*k+(costo-fil):costo*(1+k/100)),ivaInc=cent(base0*0.15),base=cent(base0+ivaInc);
+  const gan=cent(base0-costo),on=$("ivaOn").checked,iva=on?cent(base*0.15):0;
+  return{fil,luz,des,mo,post,ext,fallos,costo,base0,ivaInc,base,gan,on,iva,total:cent(base+iva),h,mult,k};
 }
 const tiempo=h=>{const m=Math.round(h*60);return Math.floor(m/60)+" h "+m%60+" min"};
-const filas=r=>[["Material",usd(r.fil)],["Electricidad",usd(r.luz)],["Desgaste ("+tiempo(r.h)+")",usd(r.des)],["Mano de obra",usd(r.mo)],["Postproceso",usd(r.post)],["Extras",usd(r.ext)],["Fallos ("+$("fallos").value+" %)",usd(r.fallos)],["Costo total",usd(r.costo),1],[r.mult?"Margen (material × "+$("margen").value+")":"Margen ("+$("margen").value+" %)",usd(r.gan)],["Subtotal",usd(r.base),1],[r.on?"IVA 15 %":"IVA (desactivado)",usd(r.iva)],["Total",usd(r.total),1]];
+const filas=r=>[["Material",usd(r.fil)],["Electricidad",usd(r.luz)],["Desgaste ("+tiempo(r.h)+")",usd(r.des)],["Mano de obra",usd(r.mo)],["Postproceso",usd(r.post)],["Extras",usd(r.ext)],["Fallos ("+$("fallos").value+" %)",usd(r.fallos)],["Costo total",usd(r.costo),1],[r.mult?"Margen (material × "+$("margen").value+")":"Margen ("+$("margen").value+" %)",usd(r.gan)],["Precio antes de IVA",usd(r.base0)],["IVA incluido en el precio (15 %)",usd(r.ivaInc)],["Precio sin IVA de cobro",usd(r.base),1],["IVA de cobro 15 %",usd(r.iva)],["Total",usd(r.total),1]].filter(f=>f[2]||f[1]!=="$0,00");
 const textoReal=r=>"Tiempo de impresión: "+tiempo(r.h)+". Ganancia después de pagarte el trabajo: "+usd(r.gan)+".";
 function pintar(){
   const r=calcular();

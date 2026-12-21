@@ -1,4 +1,4 @@
-const C="calc3d-v1";
+const C="calc3d-v2";
 const F=["./","index.html","manifest.webmanifest","apple-touch-icon.png","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
