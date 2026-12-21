@@ -66,7 +66,13 @@ button.sec{background:transparent;color:var(--tx);border-color:var(--oro)}
 input:focus-visible,select:focus-visible,button:focus-visible{outline-color:var(--oro)}
 tr.t td{color:var(--tx)}
 details{margin-bottom:6px}
-summary{font-weight:700;cursor:pointer;padding:10px 0;min-height:44px;display:flex;align-items:center}
+summary{font-weight:700;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none}
+summary::-webkit-details-marker{display:none}
+#datosCot>summary{border:1.5px solid var(--oro);border-radius:10px;padding:10px 12px;margin-bottom:4px}
+#datosCot>summary::after{content:"Abrir";flex:none;font-size:.8rem;font-weight:700;background:var(--oro);color:#000200;border-radius:999px;padding:4px 12px}
+#datosCot[open]>summary::after{content:"Cerrar"}
+.respaldo>summary::after{content:"+";font-size:1.2rem;color:var(--mut)}
+.respaldo[open]>summary::after{content:"−"}
 details h3{font-size:.92rem;margin:16px 0 8px}
 .full{grid-column:1/-1}
 textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--in);color:var(--tx);font:inherit;font-size:16px;resize:vertical}
@@ -113,16 +119,13 @@ button{min-height:48px;touch-action:manipulation}
 <label class="f">Minutos de impresión<input type="text" inputmode="decimal" id="mins" value="0"></label>
 <label class="f">Consumo promedio (W)<input type="text" inputmode="decimal" id="watts" value="130"></label>
 <label class="f">Tarifa de luz (USD por kWh)<input type="text" inputmode="decimal" id="tarifa" value="0.097"></label>
-<label class="f">Desgaste por hora de impresión (USD)<input type="text" inputmode="decimal" id="desgaste" value="0.10"></label>
-<label class="f">Horas de trabajo: preparación y supervisión<input type="text" inputmode="decimal" id="hTrabajo" value="0.25"></label>
-<label class="f">Horas de postproceso<input type="text" inputmode="decimal" id="hPost" value="0.25"></label>
-<label class="f">Valor de tu hora de trabajo (USD)<input type="text" inputmode="decimal" id="vHora" value="2.01"></label>
+<label class="f">Valor de la hora de impresión (USD)<input type="text" inputmode="decimal" id="desgaste" value="0.10"></label>
 <label class="f">Fallos (%)<input type="text" inputmode="decimal" id="fallos" value="10"></label>
 <label class="f">Cómo calcular el margen<select id="modo"><option value="mult">Veces el material</option><option value="pct">% sobre costo</option></select></label>
 <label class="f"><span id="margenLbl"></span><input type="text" inputmode="decimal" id="margen" value="3"></label>
 <label class="f">Extras (USD)<input type="text" inputmode="decimal" id="extras" value="0"></label>
 </div>
-<p class="hint">Guía de SKP3D: fallos de 10 % a 15 % sobre el subtotal y, para trabajos simples, un margen desde 3× hasta 5× el costo del material. El desgaste cubre boquillas, placas y otros repuestos, y solo se cobra por las horas que la impresora trabaja. Extras: empaque, pintura, diseño o envío. Las horas de trabajo son estimaciones: cámbialos por los tuyos.</p>
+<p class="hint">Guía de SKP3D: fallos de 10 % a 15 % sobre el subtotal y, para trabajos simples, un margen desde 3× hasta 5× el costo del material. El valor de la hora de impresión se multiplica por el tiempo de impresión. Extras: empaque, pintura, diseño o envío.</p>
 <label class="sw"><input type="checkbox" role="switch" id="ivaOn" checked><span id="ivaTxt"></span></label>
 </section>
 <section class="card">
@@ -131,9 +134,11 @@ button{min-height:48px;touch-action:manipulation}
 <p class="hint" id="real"></p>
 </section>
 <section class="card">
-<details id="datosCot"><summary>Datos de la cotización</summary>
+<details id="datosCot"><summary>Datos del cliente y de la cotización</summary>
 <p class="hint">Todo es opcional: lo que dejes vacío no aparece en el PDF.</p>
-<h3>Cliente</h3><div class="grid">
+<h3>Cliente</h3>
+<label class="sw" style="margin:0 0 12px"><input type="checkbox" role="switch" id="consFinal"><span id="consTxt">Consumidor final: no</span></label>
+<div class="grid" id="boxCliente">
 <label class="f">Nombre o razón social<input type="text" id="cliente" placeholder="Consumidor final"></label>
 <label class="f">Cédula o RUC<input type="text" id="cliId"></label>
 <label class="f">Empresa<input type="text" id="cliEmpresa"></label>
@@ -180,7 +185,7 @@ button{min-height:48px;touch-action:manipulation}
 <button id="pdfCli">PDF para el cliente</button>
 <button id="pdfInt" class="sec">PDF con mi ganancia</button>
 <p class="hint" id="msg" aria-live="polite"></p>
-<p class="hint">Versión 21/12/2026 · Historial</p>
+<p class="hint">Versión 21/12/2026 · Consumidor final</p>
 </section>
 <section class="card" id="historial">
 <h2 class="ht">Historial</h2>
@@ -189,7 +194,7 @@ button{min-height:48px;touch-action:manipulation}
 <p class="hint" id="msgHist" aria-live="polite"></p>
 <div id="panelCot"><p class="hint">Cada PDF para el cliente se guarda aquí automáticamente.</p><div id="listaCot" class="lista"></div></div>
 <div id="panelPie" hidden><button type="button" class="sec" id="guardarPieza">Guardar la pieza actual</button>
-<p class="hint">Guarda gramos, tiempo, trabajo, extras, ficha técnica e imágenes. El precio del rollo, la luz, el margen y el IVA se toman de la calculadora al momento de usarla.</p><div id="listaPie" class="lista"></div></div>
+<p class="hint">Guarda gramos, tiempo, extras, ficha técnica e imágenes. El precio del rollo, la luz, el margen y el IVA se toman de la calculadora al momento de usarla.</p><div id="listaPie" class="lista"></div></div>
 <details class="respaldo"><summary>Respaldo del historial</summary>
 <p class="hint">El historial se guarda solo en este dispositivo. Descarga un respaldo de vez en cuando para no perderlo.</p>
 <button type="button" class="sec" id="expHist">Descargar respaldo</button>
@@ -607,7 +612,7 @@ function calcular(){
   const h=num("horas")+num("mins")/60,pg=num("pesoRollo")>0?num("rollo")/num("pesoRollo"):0;
   const fil=num("gramos")*pg,luz=num("watts")*h/1000*num("tarifa");
   const des=num("desgaste")*h;
-  const mo=num("hTrabajo")*num("vHora"),post=num("hPost")*num("vHora"),ext=num("extras");
+  const mo=0,post=0,ext=num("extras");
   const sub=fil+luz+des+mo+post+ext,fallos=sub*num("fallos")/100,costo=sub+fallos;
   const mult=$("modo").value==="mult",k=num("margen");
   const base0=cent(mult?fil*k+(costo-fil):costo*(1+k/100)),ivaInc=cent(base0*0.15),base=cent(base0+ivaInc);
@@ -616,9 +621,10 @@ function calcular(){
   return{fil,luz,des,mo,post,ext,fallos,costo,base0,ivaInc,base,dp,descV,neto,gan,on,iva,total:cent(neto+iva),h,mult,k};
 }
 const tiempo=h=>{const m=Math.round(h*60);return Math.floor(m/60)+" h "+m%60+" min"};
-const filas=r=>[["Material",usd(r.fil)],["Electricidad",usd(r.luz)],["Desgaste ("+tiempo(r.h)+")",usd(r.des)],["Mano de obra",usd(r.mo)],["Postproceso",usd(r.post)],["Extras",usd(r.ext)],["Fallos ("+$("fallos").value+" %)",usd(r.fallos)],["Costo total",usd(r.costo),1],[r.mult?"Margen (material × "+$("margen").value+")":"Margen ("+$("margen").value+" %)",usd(r.gan)],["Precio antes de IVA",usd(r.base0)],["IVA incluido en el precio (15 %)",usd(r.ivaInc)],["Precio sin IVA de cobro",usd(r.base),1],...(r.descV>0?[["Descuento ("+r.dp.toLocaleString("es-EC")+" %)",usd(-r.descV)],["Precio con descuento",usd(r.neto),1]]:[]),["IVA de cobro 15 %",usd(r.iva)],["Total",usd(r.total),1]].filter(f=>f[2]||f[1]!=="$0,00");
-const textoReal=r=>"Tiempo de impresión: "+tiempo(r.h)+". Ganancia después de pagarte el trabajo: "+usd(r.gan)+".";
+const filas=r=>[["Material",usd(r.fil)],["Electricidad",usd(r.luz)],["Hora de impresión ("+tiempo(r.h)+")",usd(r.des)],["Extras",usd(r.ext)],["Fallos ("+$("fallos").value+" %)",usd(r.fallos)],["Costo total",usd(r.costo),1],[r.mult?"Margen (material × "+$("margen").value+")":"Margen ("+$("margen").value+" %)",usd(r.gan)],["Precio antes de IVA",usd(r.base0)],["IVA incluido en el precio (15 %)",usd(r.ivaInc)],["Precio sin IVA de cobro",usd(r.base),1],...(r.descV>0?[["Descuento ("+r.dp.toLocaleString("es-EC")+" %)",usd(-r.descV)],["Precio con descuento",usd(r.neto),1]]:[]),["IVA de cobro 15 %",usd(r.iva)],["Total",usd(r.total),1]].filter(f=>f[2]||f[1]!=="$0,00");
+const textoReal=r=>"Tiempo de impresión: "+tiempo(r.h)+". Tu ganancia (margen): "+usd(r.gan)+".";
 function pintar(){
+  {const cf=$("consFinal").checked;$("boxCliente").hidden=cf;$("consTxt").textContent=cf?"Consumidor final: sí (sin datos del cliente)":"Consumidor final: no";}
   const r=calcular();
   $("ivaTxt").textContent=r.on?"Cobrar IVA: activado":"Cobrar IVA: desactivado";
   $("rTotal").textContent=usd(r.total);
@@ -668,8 +674,8 @@ function crearPDF(interno,compacto,meta){
   const caja=(x,yy,w,h,col)=>{doc.setFillColor(...(col||C.claro));doc.roundedRect(x,yy,w,h,1.6,1.6,"F")};
   // ---------- cliente ----------
   if(!interno){
-    const nom=v("cliente")||"Consumidor final",emp=v("cliEmpresa");
-    const datos=[["Identificación",v("cliId")],["Teléfono",v("cliTel")],["Correo",v("cliCorreo")],["Dirección",v("cliDir")]].filter(d=>d[1]);
+    const cf=$("consFinal").checked,nom=cf?"Consumidor final":(v("cliente")||"Consumidor final"),emp=cf?"":v("cliEmpresa");
+    const datos=cf?[]:[["Identificación",v("cliId")],["Teléfono",v("cliTel")],["Correo",v("cliCorreo")],["Dirección",v("cliDir")]].filter(d=>d[1]);
     fuente(11.5,true);const ln=doc.splitTextToSize(nom,80);fuente(9);const le=emp?doc.splitTextToSize(emp,80):[];
     fuente(8.6);const filasD=datos.map(d=>[d[0],doc.splitTextToSize(d[1],58)]);
     const hl=ln.length*5.4+le.length*4.4,hr=filasD.reduce((s,d)=>s+d[1].length*4.1+1.4,0);
@@ -685,7 +691,7 @@ function crearPDF(interno,compacto,meta){
   if(proyecto||descr||interno){
     titulo(interno?"Trabajo":"Proyecto",18);
     if(proyecto)parrafo(proyecto,12.5,true,C.navy);
-    if(interno&&v("cliente"))parrafo("Cliente: "+v("cliente"),9,false,C.gris);
+    if(interno&&($("consFinal").checked||v("cliente")))parrafo("Cliente: "+($("consFinal").checked?"Consumidor final":v("cliente")),9,false,C.gris);
     if(descr){if(proyecto)y+=1;parrafo(descr,9.3,false,C.graf)}
     if(interno){y+=1;parrafo("Documento de uso interno: no entregar al cliente.",8.4,true,C.turqT)}
     y+=5*G;
@@ -811,7 +817,7 @@ async function exportar(interno){
 
 campos.forEach(e=>e.addEventListener(e.type==="checkbox"?"change":"input",()=>{pintar();guardar()}));
 $("fotos").addEventListener("change",async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs){if(FOTOS.length>=3)break;try{FOTOS.push(await prepararFoto(f))}catch(_){$("fotosInfo").textContent="No se pudo leer una de las imágenes."}}verFotos()});
-$("limpiar").onclick=()=>{["cliente","cliId","cliEmpresa","cliTel","cliCorreo","cliDir","proyecto","pieza","material","color","dimensiones","capa","relleno","acabados"].forEach(i=>$(i).value="");$("cantidad").value="1";$("descuento").value="0";FOTOS=[];verFotos();pintar();guardar();$("msg").textContent="Datos del cliente y del proyecto borrados."};
+$("limpiar").onclick=()=>{$("consFinal").checked=false;["cliente","cliId","cliEmpresa","cliTel","cliCorreo","cliDir","proyecto","pieza","material","color","dimensiones","capa","relleno","acabados"].forEach(i=>$(i).value="");$("cantidad").value="1";$("descuento").value="0";FOTOS=[];verFotos();pintar();guardar();$("msg").textContent="Datos del cliente y del proyecto borrados."};
 verFotos();
 $("pdfCli").onclick=()=>exportar(false);
 $("pdfInt").onclick=()=>exportar(true);
@@ -819,7 +825,7 @@ try{const g=JSON.parse(localStorage.getItem(CLAVE));if(g)campos.forEach(e=>{if(e
 $("logoImg").src=LOGO;
 // ===== Historial de cotizaciones y piezas (se guarda en este dispositivo) =====
 const HKEY="voxel3d-historial-v1";
-const PIEZA_CAMPOS=["proyecto","pieza","gramos","horas","mins","hTrabajo","hPost","extras","material","color","dimensiones","capa","relleno","acabados","cantidad"];
+const PIEZA_CAMPOS=["proyecto","pieza","gramos","horas","mins","extras","material","color","dimensiones","capa","relleno","acabados","cantidad"];
 const msgH=t=>{$("msgHist").textContent=t};
 function leerH(){try{const h=JSON.parse(localStorage.getItem(HKEY));if(h&&Array.isArray(h.cot)&&Array.isArray(h.piezas))return h}catch(_){}return{cot:[],piezas:[]}}
 function escribirH(h){try{localStorage.setItem(HKEY,JSON.stringify(h));return true}catch(_){msgH("No hay espacio para guardar el historial en este dispositivo. Descarga un respaldo y elimina cotizaciones antiguas.");return false}}
@@ -849,7 +855,7 @@ function registrarPieza(h,v,r,auto){
 }
 function registrarCotizacion(meta){
   const r=calcular(),h=leerH(),v=valores();
-  h.cot.unshift({numero:meta.numero,fecha:meta.fecha,cliente:v.cliente||"",proyecto:v.proyecto||"",desc:v.pieza||"",total:r.total,iva:r.on,nFotos:FOTOS.length,valores:v});
+  h.cot.unshift({numero:meta.numero,fecha:meta.fecha,cliente:v.consFinal?"Consumidor final":(v.cliente||""),proyecto:v.proyecto||"",desc:v.pieza||"",total:r.total,iva:r.on,nFotos:FOTOS.length,valores:v});
   if(h.cot.length>500)h.cot.length=500;
   registrarPieza(h,v,r,true);
   if(escribirH(h)){fotosGuardar(meta.numero,FOTOS.slice());verHist()}
