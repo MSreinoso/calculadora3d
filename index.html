@@ -95,6 +95,7 @@ button{min-height:48px;touch-action:manipulation}
 <button id="pdfCli">PDF para el cliente</button>
 <button id="pdfInt" class="sec">PDF con mi ganancia</button>
 <p class="hint" id="msg" aria-live="polite"></p>
+<p class="hint">Versión 21/12/2026 · doble IVA</p>
 </section>
 </div>
 <script>/** @license
@@ -571,7 +572,12 @@ $("pdfInt").onclick=()=>exportar(true);
 try{const g=JSON.parse(localStorage.getItem(CLAVE));if(g)campos.forEach(e=>{if(e.id in g&&e.type!=="checkbox")e.value=g[e.id]})}catch(_){}
 pintar();
 campos.filter(e=>e.type==="text"&&e.id!=="pieza").forEach(e=>e.addEventListener("focus",()=>setTimeout(()=>e.select(),0)));
-if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator&&location.protocol==="https:"){
+  const habia=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(habia&&!sessionStorage.getItem("recargado")){sessionStorage.setItem("recargado","1");location.reload()}});
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});
+}
 </script>
 </body>
 </html>
