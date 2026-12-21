@@ -1,12 +1,12 @@
 {
- "name": "Calculadora 3D",
- "short_name": "Calc 3D",
+ "name": "Voxel 3D Studio \u00b7 Calculadora",
+ "short_name": "Voxel 3D",
  "lang": "es",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#f3f5f7",
- "theme_color": "#0b6e69",
+ "background_color": "#16191d",
+ "theme_color": "#16191d",
  "icons": [
   {
    "src": "icon-192.png",
