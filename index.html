@@ -160,7 +160,7 @@ button{min-height:48px;touch-action:manipulation}
 <label class="f">Cantidad de piezas<input type="text" inputmode=decimal id="cantidad" value="1"></label>
 <label class="f">Acabados<input type="text" id="acabados"></label>
 </div>
-<p class="hint">El peso y el tiempo de impresión se toman del cálculo. La cantidad debe corresponder a los gramos y horas ingresados.</p>
+<p class="hint">La cantidad debe corresponder a los gramos y horas ingresados en la calculadora.</p>
 <h3>Imágenes del producto</h3>
 <label class="f">Fotos o renders<input type="file" id="fotos" accept="image/*" multiple></label>
 <div id="miniaturas" class="miniaturas"></div><p class="hint" id="fotosInfo"></p>
@@ -185,7 +185,7 @@ button{min-height:48px;touch-action:manipulation}
 <button id="pdfCli">PDF para el cliente</button>
 <button id="pdfInt" class="sec">PDF con mi ganancia</button>
 <p class="hint" id="msg" aria-live="polite"></p>
-<p class="hint">Versión 21/12/2026 · Consumidor final</p>
+<p class="hint">Versión 21/12/2026 · Desglose simple</p>
 </section>
 <section class="card" id="historial">
 <h2 class="ht">Historial</h2>
@@ -698,7 +698,7 @@ function crearPDF(interno,compacto,meta){
   }
   if(!interno){
     // ---------- ficha técnica ----------
-    const g=num("gramos"),items=[["Tecnología",v("tecnologia")],["Material",v("material")],["Color",v("color")],["Dimensiones",v("dimensiones")],["Altura de capa",v("capa")],["Relleno",v("relleno")],["Cantidad",qty+(qty===1?" pieza":" piezas")],["Peso estimado",g>0?g.toLocaleString("es-EC")+" g":""],["Tiempo de impresión",r.h>0?tiempo(r.h):""],["Acabados",v("acabados")]].filter(i=>i[1]);
+    const g=num("gramos"),items=[["Tecnología",v("tecnologia")],["Material",v("material")],["Color",v("color")],["Dimensiones",v("dimensiones")],["Altura de capa",v("capa")],["Relleno",v("relleno")],["Cantidad",qty+(qty===1?" pieza":" piezas")],["Acabados",v("acabados")]].filter(i=>i[1]);
     const cw=(CW-12)/4,filasF=[];let fila=[];
     items.forEach(it=>{fuente(9.2,true);const largo=doc.getTextWidth(it[1])>cw-6;if(largo){if(fila.length)filasF.push(fila);filasF.push([[it[0],doc.splitTextToSize(it[1],CW-14),true]]);fila=[]}else{fila.push([it[0],[it[1]],false]);if(fila.length===4){filasF.push(fila);fila=[]}}});
     if(fila.length)filasF.push(fila);
@@ -717,11 +717,9 @@ function crearPDF(interno,compacto,meta){
       y+=fh+6*G;
     }
     // ---------- desglose económico ----------
-    const a=r.fil+r.luz+r.des,b=r.mo+r.post,c=r.ext,s=a+b+c,L=[];
-    if(s>0){const fk=r.base/s;[["Fabricación aditiva","Material, tiempo de máquina y energía",a,qty],["Mano de obra y postproceso","Preparación, supervisión y acabado",b,1],["Servicios y materiales adicionales","",c,1]].forEach(x=>{if(x[2]>0)L.push({t:x[0],d:x[1],q:x[3],m:cent(x[2]*fk)})});
-      L.forEach(x=>{if(x.q>1)x.m=cent(cent(x.m/x.q)*x.q)});
-      const dif=cent(r.base-L.reduce((t,x)=>t+x.m,0));if(dif){const otros=L.filter(x=>x.q===1),dest=(otros.length?otros:L).reduce((a,x)=>x.m>a.m?x:a);dest.m=cent(dest.m+dif)}}
-    else L.push({t:proyecto||"Servicio de impresión 3D",d:"",q:qty,m:r.base});
+    const L=[],ext=cent(r.ext),DF="Material y tiempo de máquina";
+    if(ext>0&&ext<r.base){L.push({t:"Fabricación aditiva",d:DF,q:qty,m:cent(r.base-ext)});L.push({t:"Servicios y materiales adicionales",d:"",q:1,m:ext})}
+    else L.push({t:"Fabricación aditiva",d:DF,q:qty,m:r.base});
     L.forEach(x=>{fuente(9.3,true);x.lt=doc.splitTextToSize(x.t,86);fuente(7.8);x.ld=x.d?doc.splitTextToSize(x.d,86):[];x.h=6+x.lt.length*4.4+x.ld.length*3.7});
     const tot=[["Subtotal",usd(r.base)]];if(r.descV>0)tot.push(["Descuento ("+r.dp.toLocaleString("es-EC")+" %)","-"+usd(r.descV)],["Subtotal con descuento",usd(r.neto)]);
     tot.push(["IVA 15 %",r.on?usd(r.iva):"No aplica"]);
@@ -734,24 +732,34 @@ function crearPDF(interno,compacto,meta){
     L.forEach((x,i)=>{asegurar(x.h);fuente(9.3,true,C.navy);x.lt.forEach((l,k)=>doc.text(l,X.c,y+5.6+k*4.4));fuente(7.8,false,C.gris);x.ld.forEach((l,k)=>doc.text(l,X.c,y+5.6+x.lt.length*4.4+k*3.7));
       fuente(9.3,false,C.graf);doc.text(String(x.q),X.q,y+5.6,{align:"center"});doc.text(Number.isInteger(Math.round(x.m/x.q*1e6)/1e4)?usd(x.m/x.q):"$"+(x.m/x.q).toLocaleString("es-EC",{minimumFractionDigits:2,maximumFractionDigits:4}),X.u,y+5.6,{align:"right"});fuente(9.3,true,C.navy);doc.text(usd(x.m),X.m,y+5.6,{align:"right"});
       y+=x.h;doc.setDrawColor(...C.linea);doc.setLineWidth(.25);doc.line(M,y,W-M,y)});
-    y+=5;asegurar(tot.length*7+13+(ant>0?13:0));
-    const x1=W-M-82;
+    // condiciones comerciales (se calculan antes para poder ubicarlas junto a los totales)
+    const cond=[];
+    if(ant>0)cond.push(["Anticipo",ant.toLocaleString("es-EC")+" % del total ("+usd(antV)+")"]);
+    [["Formas de pago","pago"],["Plazo de fabricación","plazo"],["Entrega","entrega"]].forEach(x=>{if(v(x[1]))cond.push([x[0],v(x[1])])});
+    if(dias>0)cond.push(["Vigencia de la oferta",dias+(dias===1?" día":" días")+" desde la emisión (hasta el "+fecha(vence)+")"]);
+    cond.push(["Moneda e IVA","Dólares (USD) · "+(r.on?"IVA 15 % incluido en el total":"Valores sin cobro de IVA")]);
+    const x1=W-M-82,wL=x1-M-10,hTot=tot.length*7+13+(ant>0?13:0);
+    fuente(8.6);const condL=cond.map(c=>[c[0],doc.splitTextToSize(c[1],wL)]);
+    const hL=9+condL.reduce((t,c)=>t+4+c[1].length*4+2.4,0),lado=hL<=hTot+16;
+    y+=5;asegurar(lado?Math.max(hTot,hL):hTot);const y0=y;
     tot.forEach(t=>{fuente(8.8,false,C.gris);doc.text(t[0],x1+4,y+4.5);fuente(9.3,true,t[1]==="No aplica"?C.gris:C.graf);doc.text(t[1],X.m,y+4.5,{align:"right"});y+=7;doc.setDrawColor(...C.linea);doc.line(x1,y,W-M,y)});
     y+=2;doc.setFillColor(...C.navy);doc.roundedRect(x1,y,W-M-x1,11,1.4,1.4,"F");doc.setFillColor(...C.turq);doc.rect(x1,y+2.5,1.2,6,"F");
     fuente(8.5,true,C.blanco);doc.setCharSpace(.3);doc.text("TOTAL",x1+5,y+7.1);doc.setCharSpace(0);fuente(13,true,C.blanco);doc.text(usd(r.total),X.m,y+7.6,{align:"right"});y+=11;
     if(ant>0){y+=3;fuente(8.3,false,C.gris);doc.text("Anticipo ("+ant.toLocaleString("es-EC")+" %)",x1+4,y+3.5);fuente(8.8,true,C.turqT);doc.text(usd(antV),X.m,y+3.5,{align:"right"});
       fuente(8.3,false,C.gris);doc.text("Saldo",x1+4,y+8.5);fuente(8.8,true,C.graf);doc.text(usd(cent(r.total-antV)),X.m,y+8.5,{align:"right"});y+=10}
+    if(lado){
+      let yl=y0;const T="CONDICIONES COMERCIALES";fuente(7.8,true,C.turqT);doc.setCharSpace(.35);doc.text(T,M,yl+3.2);doc.setCharSpace(0);
+      doc.setFillColor(...C.turq);doc.rect(M,yl+5.2,7,.7,"F");yl+=9.5;
+      condL.forEach(c=>{fuente(6.6,true,C.gris);doc.text(c[0].toUpperCase(),M,yl+3);fuente(8.6,false,C.graf);c[1].forEach((l,k)=>doc.text(l,M,yl+7+k*4));yl+=4+c[1].length*4+2.4});
+      y=Math.max(y,yl);
+    }
     y+=7*G;
-    // ---------- condiciones comerciales ----------
-    const cond=[];
-    if(ant>0)cond.push(["Anticipo",ant.toLocaleString("es-EC")+" % del total ("+usd(antV)+")"]);
-    [["Formas de pago","pago"],["Plazo de fabricación","plazo"],["Entrega","entrega"]].forEach(x=>{if(v(x[1]))cond.push([x[0],v(x[1])])});
-    if(dias>0)cond.push(["Vigencia de la oferta",dias+(dias===1?" día":" días")+" desde la emisión (hasta el "+fecha(vence)+")"]);
-    cond.push(["Moneda e IVA","Dólares de los Estados Unidos (USD)   ·   "+(r.on?"IVA 15 % incluido en el total":"Valores sin cobro de IVA")]);
-    fuente(8.8);cond.forEach(x=>x.push(doc.splitTextToSize(x[1],CW-52)));
-    titulo("Condiciones comerciales",Math.min(cond.reduce((t,x)=>t+x[2].length*4.2+2.2,0),60));
-    cond.forEach(x=>{const h=x[2].length*4.2+2.2;asegurar(h);fuente(8.3,true,C.navy);doc.text(x[0],M,y+3.4);fuente(8.8,false,C.graf);x[2].forEach((l,k)=>doc.text(l,M+50,y+3.4+k*4.3));y+=h});
-    y+=5*G;
+    if(!lado){
+      fuente(8.8);cond.forEach(x=>x.push(doc.splitTextToSize(x[1],CW-52)));
+      titulo("Condiciones comerciales",Math.min(cond.reduce((t,x)=>t+x[2].length*4.2+2.2,0),60));
+      cond.forEach(x=>{const h=x[2].length*4.2+2.2;asegurar(h);fuente(8.3,true,C.navy);doc.text(x[0],M,y+3.4);fuente(8.8,false,C.graf);x[2].forEach((l,k)=>doc.text(l,M+50,y+3.4+k*4.3));y+=h});
+      y+=5*G;
+    }
     // ---------- consideraciones técnicas y garantía ----------
     const tec=v("consideraciones"),gar=v("garantia");
     if(tec||gar){titulo("Consideraciones técnicas y garantía",22);
@@ -759,19 +767,22 @@ function crearPDF(interno,compacto,meta){
       if(gar){asegurar(12);fuente(8.6,true,C.navy);doc.text("Garantía",M,y+3.4);y+=6;parrafo(gar,8.8,false,C.graf);y+=3}
       y+=3*G}
     // ---------- cierre y aceptación ----------
-    const pAntes=doc.getNumberOfPages();asegurar(44);soloCierre=doc.getNumberOfPages()>pAntes;
-    const hc=40,wl=CW*0.44,xr=M+wl+8,wr=CW-wl-8;
-    fuente(11,true,C.navy);doc.text("Gracias por confiar en",M,y+6);doc.text("VOXEL 3D STUDIO",M,y+11.5);
-    doc.setFillColor(...C.turq);doc.rect(M,y+14.5,10,.7,"F");
-    fuente(8.3,false,C.gris);doc.text("Para consultas sobre esta cotización:",M,y+21);
+    const hc=compacto?33:38,pAntes=doc.getNumberOfPages();
+    if(y+hc+4>LIM+5){doc.addPage();cabCont();y=26}
+    soloCierre=doc.getNumberOfPages()>pAntes;
+    const wl=CW*0.44,xr=M+wl+8,wr=CW-wl-8,K=hc/38;
+    fuente(11,true,C.navy);doc.text("Gracias por confiar en",M,y+6);doc.text("VOXEL 3D STUDIO",M,y+11.2);
+    doc.setFillColor(...C.turq);doc.rect(M,y+13.8,10,.7,"F");
+    fuente(8.3,false,C.gris);doc.text("Para consultas sobre esta cotización:",M,y+13.8+5.6*K);
     const contacto=["Tel. "+EMPRESA.tel].concat(v("empCorreo")?[v("empCorreo")]:[],[EMPRESA.dir+", Cuenca"]);
-    fuente(8.6,false,C.graf);contacto.forEach((l,i)=>doc.text(doc.splitTextToSize(l,wl)[0],M,y+26.5+i*4.6));
-    fuente(7,false,C.gris);doc.text("Este documento no es un comprobante de venta autorizado por el SRI.",M,y+hc+3);
+    fuente(8.6,false,C.graf);contacto.forEach((l,i)=>doc.text(doc.splitTextToSize(l,wl)[0],M,y+13.8+10.6*K+i*4.3));
+    fuente(7,false,C.gris);doc.text("Este documento no es un comprobante de venta autorizado por el SRI.",M,y+hc+3.4);
     doc.setDrawColor(...C.linea);doc.setLineWidth(.3);doc.roundedRect(xr,y,wr,hc,1.6,1.6,"S");
     fuente(7.4,true,C.turqT);doc.setCharSpace(.3);doc.text("ACEPTACIÓN DEL CLIENTE",xr+5,y+6.5);doc.setCharSpace(0);
-    fuente(8,false,C.gris);doc.text(doc.splitTextToSize("Acepto la presente cotización y sus condiciones.",wr-10),xr+5,y+12);
-    doc.setDrawColor(...C.gris);doc.setLineWidth(.25);doc.line(xr+5,y+25,xr+wr-5,y+25);fuente(7,false,C.gris);doc.text("Firma",xr+5,y+28.3);
-    const mid=xr+wr*0.58;doc.line(xr+5,y+34.5,mid-4,y+34.5);doc.line(mid,y+34.5,xr+wr-5,y+34.5);doc.text("Nombre y C.I./RUC",xr+5,y+37.6);doc.text("Fecha",mid,y+37.6);
+    fuente(8,false,C.gris);doc.text(doc.splitTextToSize("Acepto la presente cotización y sus condiciones.",wr-10),xr+5,y+11.5);
+    doc.setDrawColor(...C.gris);doc.setLineWidth(.25);const yFi=y+hc*0.6,yn=y+hc-5.5;
+    doc.line(xr+5,yFi,xr+wr-5,yFi);fuente(7,false,C.gris);doc.text("Firma",xr+5,yFi+3.2);
+    const mid=xr+wr*0.58;doc.line(xr+5,yn,mid-4,yn);doc.line(mid,yn,xr+wr-5,yn);doc.text("Nombre y C.I./RUC",xr+5,yn+3.1);doc.text("Fecha",mid,yn+3.1);
     y+=hc;
   }else{
     // ---------- costos internos ----------
